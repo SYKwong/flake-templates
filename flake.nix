@@ -54,11 +54,11 @@
       templates = {
         c-clang = {
           path = ./c/clang;
-          description = "C (Clang) playground with Ceedling (Unity + CMock), clang, lldb/gdb, and just";
+          description = "C (Clang) playground with Ceedling (Unity + CMock), clang, lldb/gdb, just, and clangd";
         };
         c-gcc = {
           path = ./c/gcc;
-          description = "C (GCC) playground with Ceedling (Unity + CMock), gcc, gdb, and just";
+          description = "C (GCC) playground with Ceedling (Unity + CMock), gcc, gdb, just, and clangd";
         };
       };
     };

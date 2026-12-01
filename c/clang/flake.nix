@@ -1,5 +1,5 @@
 {
-  description = "C (Clang) playground with Ceedling (Unity + CMock), clang, lldb/gdb, and just";
+  description = "C (Clang) playground with Ceedling (Unity + CMock), clang, lldb/gdb, just, and clangd";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -31,6 +31,7 @@
               rubyEnv.wrappedRuby
               pkgs.gdb
               pkgs.just
+              pkgs.llvmPackages_23.clang-tools
               pkgs.llvmPackages_23.lldb
             ];
           };

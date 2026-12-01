@@ -1,5 +1,5 @@
 {
-  description = "C (GCC) playground with Ceedling (Unity + CMock), gcc, gdb, and just";
+  description = "C (GCC) playground with Ceedling (Unity + CMock), gcc, gdb, just, and clangd";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -29,6 +29,7 @@
             packages = [
               rubyEnv
               rubyEnv.wrappedRuby
+              pkgs.clang-tools
               pkgs.gdb
               pkgs.just
             ];

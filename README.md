@@ -10,10 +10,12 @@ Self-contained, system-agnostic Nix flake project templates for playgrounds and 
 
 ## Available Templates
 
-| Template      | Description                                                                                                | Guide                                                              |
-| :------------ | :--------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **`c-clang`** | C (Clang) playground with Ceedling `1.2.2` (Unity + CMock), `clang` 23, `lldb`/`gdb`, `just`, and `clangd` | [`docs/c/clang.md`](https://nix.kyle-kwong.com/templates/c/clang/) |
-| **`c-gcc`**   | C (GCC) playground with Ceedling `1.2.2` (Unity + CMock), `gcc` 16, `gdb`, `just`, and `clangd`            | [`docs/c/gcc.md`](https://nix.kyle-kwong.com/templates/c/gcc/)     |
+| Template      | Description                                                                                                | Guide                                                      |
+| :------------ | :--------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| **`c-clang`** | C (Clang) playground with Ceedling `1.2.x` (Unity + CMock), `clang` 23, `lldb`/`gdb`, `just`, and `clangd` | [C (Clang)](https://nix.kyle-kwong.com/templates/c/clang/) |
+| **`c-gcc`**   | C (GCC) playground with Ceedling `1.2.x` (Unity + CMock), `gcc` 16, `gdb`, `just`, and `clangd`            | [C (GCC)](https://nix.kyle-kwong.com/templates/c/gcc/)     |
+
+_(See [`c/README.md`](./c/README.md) for the local C templates quick reference.)_
 
 ---
 
@@ -24,7 +26,7 @@ Create a new project from a template:
 ```bash
 nix flake new -t github:SYKwong/flake-templates#c-clang my-c-test
 cd my-c-test
-direnv allow
+direnv allow  # omit if whitelisted in direnv.toml, or run: nix develop
 ```
 
 ---
@@ -35,7 +37,9 @@ Common repository tasks are defined in [`justfile`](./justfile) (`just --list`):
 
 ```bash
 just format         # Format Markdown, Nix, and justfiles via treefmt-nix
-just check          # Run nix flake check and validate root + template flakes
+just check          # Verify formatting (nix fmt -- --fail-on-change) and evaluate root + template flakes across all systems
 just test           # Smoke-test all language templates in their devShells
 just update-flakes  # Update root and template flake.lock files
 ```
+
+See [**CI & Automation**](https://nix.kyle-kwong.com/templates/ci/) for PR checks, automated dependency updates, and docs site sync.

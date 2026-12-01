@@ -19,8 +19,10 @@ jobs:
 
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
-      - name: Update template flake locks
+      - name: Update root and template flake locks
         run: |
+          echo "Updating root flake.lock..."
+          nix flake update
           for f in */flake.nix */*/flake.nix; do
             [ -f "$f" ] || continue
             dir="$(dirname "$f")"
@@ -65,7 +67,7 @@ jobs:
           delete-branch: true
           commit-message: "chore(deps): update flake.lock and patch gem dependencies"
           title: "chore(deps): update flake.lock and patch gem dependencies"
-          body: "Automated weekly `nix flake update` and patch Ruby gem updates (`just update-gems`) for all template flakes (verified with `nix flake show --all-systems` and `just run`)."
+          body: "Automated weekly `nix flake update` and patch Ruby gem updates (`just update-gems`) for root and template flakes (verified with `nix flake show --all-systems` and `just run`)."
 
       - name: Auto-merge pull request
         if: steps.cpr.outputs.pull-request-number != ''

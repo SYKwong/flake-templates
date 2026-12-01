@@ -31,7 +31,12 @@ jobs:
               puts (lat_mm > cur_mm)
             ")
             if [ "$should_bump" = "true" ]; then
+              cur_mm=$(echo "$current" | cut -d. -f1-2)
+              cur_mm_re="${cur_mm//./\\.}"
+              lat_mm=$(echo "$latest" | cut -d. -f1-2)
               sed -i -E "s|gem \"ceedling\", \"~> [^\"]+\"|gem \"ceedling\", \"~> ${latest}\"|" "${dir}/Gemfile"
+              sed -i -E "s/~> ${cur_mm_re}\.[0-9]+/~> ${latest}/g" "docs/${dir}.md"
+              sed -i -E "s/${cur_mm_re}\.x/${lat_mm}.x/g" README.md c/README.md docs/index.md "docs/${dir}.md"
               nix develop "./${dir}" --command just -f "${dir}/justfile" -d "${dir}" update-gems
             fi
           done
@@ -54,18 +59,29 @@ jobs:
           echo "LLVM: current ${current_llvm}, latest ${LATEST_LLVM}"
           echo "GCC:  current ${current_gcc}, latest ${LATEST_GCC}"
           if [ "$LATEST_LLVM" -gt "$current_llvm" ]; then
-            sed -i -E "s/llvmPackages_${current_llvm}/llvmPackages_${LATEST_LLVM}/g" c/clang/flake.nix docs/c/clang.md
-            sed -i -E "s/Clang ${current_llvm}/Clang ${LATEST_LLVM}/g" c/README.md docs/c/clang.md
-            sed -i -E 's/`clang` '"${current_llvm}"'/`clang` '"${LATEST_LLVM}"'/g' c/README.md README.md docs/index.md
+            sed -i -E \
+              -e "s/llvmPackages_${current_llvm}/llvmPackages_${LATEST_LLVM}/g" \
+              -e "s/Clang ${current_llvm}/Clang ${LATEST_LLVM}/g" \
+              -e "s/clang ${current_llvm}/clang ${LATEST_LLVM}/g" \
+              -e 's/`clang` '"${current_llvm}"'/`clang` '"${LATEST_LLVM}"'/g' \
+              -e 's/`lldb` '"${current_llvm}"'/`lldb` '"${LATEST_LLVM}"'/g' \
+              c/clang/flake.nix README.md c/README.md docs/index.md docs/c/clang.md
           fi
           if [ "$LATEST_GCC" -gt "$current_gcc" ]; then
-            sed -i -E "s/gcc${current_gcc}Stdenv/gcc${LATEST_GCC}Stdenv/g" c/gcc/flake.nix docs/c/gcc.md
-            sed -i -E "s/GCC ${current_gcc}/GCC ${LATEST_GCC}/g" c/README.md docs/c/gcc.md
-            sed -i -E 's/`gcc` '"${current_gcc}"'/`gcc` '"${LATEST_GCC}"'/g' c/README.md README.md docs/index.md
+            sed -i -E \
+              -e "s/gcc${current_gcc}Stdenv/gcc${LATEST_GCC}Stdenv/g" \
+              -e "s/GCC ${current_gcc}/GCC ${LATEST_GCC}/g" \
+              -e "s/gcc ${current_gcc}/gcc ${LATEST_GCC}/g" \
+              -e 's/`gcc` '"${current_gcc}"'/`gcc` '"${LATEST_GCC}"'/g' \
+              c/gcc/flake.nix README.md c/README.md docs/index.md docs/c/gcc.md
           fi
+
+      - name: Format repository
+        run: nix fmt
 
       - name: Verify flake outputs
         run: |
+          nix flake check
           nix flake show --all-systems
           for f in */flake.nix */*/flake.nix; do
             [ -f "$f" ] || continue

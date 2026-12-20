@@ -35,3 +35,8 @@ jobs:
 
       - name: Test C (GCC) template
         run: nix develop ./c/gcc --command just -f c/gcc/justfile -d c/gcc run
+
+      - name: Test OpenSCAD template
+        run: |
+          nix develop ./openscad --command just -f openscad/justfile -d openscad build
+          nix develop ./openscad --command just -f openscad/justfile -d openscad preview

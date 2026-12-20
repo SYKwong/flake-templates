@@ -23,6 +23,9 @@ test:
     nix develop ./c/clang --command just -f c/clang/justfile -d c/clang clean
     nix develop ./c/gcc --command just -f c/gcc/justfile -d c/gcc run
     nix develop ./c/gcc --command just -f c/gcc/justfile -d c/gcc clean
+    nix develop ./openscad --command just -f openscad/justfile -d openscad build
+    nix develop ./openscad --command just -f openscad/justfile -d openscad preview
+    nix develop ./openscad --command just -f openscad/justfile -d openscad clean
 
 # Update root and template flake.lock files
 update-flakes:

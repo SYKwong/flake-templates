@@ -60,6 +60,10 @@
           path = ./c/gcc;
           description = "C (GCC) playground with Ceedling (Unity + CMock), gcc, gdb, just, and clangd";
         };
+        openscad = {
+          path = ./openscad;
+          description = "OpenSCAD (Manifold) parametric 3D CAD template with openscad-unstable, just, and headless preview rendering";
+        };
       };
     };
 }

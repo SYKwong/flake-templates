@@ -1,0 +1,39 @@
+default:
+    @just --list
+
+# Export binary STL using the Manifold backend
+build file="main.scad":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p build
+    stem="$(basename "{{ file }}" .scad)"
+    openscad --backend=Manifold --export-format binstl -o "build/${stem}.stl" "{{ file }}"
+
+# Export 3MF using the Manifold backend
+build-3mf file="main.scad":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p build
+    stem="$(basename "{{ file }}" .scad)"
+    openscad --backend=Manifold -o "build/${stem}.3mf" "{{ file }}"
+
+# Render an isometric PNG preview (uses xvfb-run automatically when headless on Linux)
+preview file="main.scad":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p build
+    stem="$(basename "{{ file }}" .scad)"
+    cmd=(openscad --backend=Manifold --render --autocenter --viewall --imgsize=1200,900 --colorscheme=Tomorrow --camera=0,0,0,55,0,35,0 -o "build/${stem}.png" "{{ file }}")
+    if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
+        xvfb-run -a "${cmd[@]}"
+    else
+        "${cmd[@]}"
+    fi
+
+# Open a model in the OpenSCAD GUI
+gui file="main.scad":
+    openscad "{{ file }}"
+
+# Remove generated build artifacts
+clean:
+    rm -rf build

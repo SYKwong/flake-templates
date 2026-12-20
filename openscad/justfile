@@ -1,0 +1,46 @@
+default:
+    @just --list
+
+# Export binary STL using the Manifold backend
+build file="main.scad":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p build
+    stem="$(basename "{{ file }}" .scad)"
+    openscad --backend=Manifold --export-format binstl -o "build/${stem}.stl" "{{ file }}"
+
+# Export 3MF using the Manifold backend
+build-3mf file="main.scad":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p build
+    stem="$(basename "{{ file }}" .scad)"
+    openscad --backend=Manifold -o "build/${stem}.3mf" "{{ file }}"
+
+# Render an isometric PNG preview (uses headless Mesa software EGL when no display is available on Linux)
+preview file="main.scad":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p build
+    stem="$(basename "{{ file }}" .scad)"
+    cmd=(openscad --backend=Manifold --render --autocenter --viewall --imgsize=1200,900 --colorscheme=Tomorrow --camera=0,0,0,55,0,35,0 -o "build/${stem}.png" "{{ file }}")
+    if [ -z "${DISPLAY:-}" ] && [ -n "${OPENSCAD_MESA_PREFIX:-}" ]; then
+        LIBGL_ALWAYS_SOFTWARE=1 \
+        GALLIUM_DRIVER=llvmpipe \
+        EGL_PLATFORM=surfaceless \
+        QT_QPA_PLATFORM=offscreen \
+        __EGL_VENDOR_LIBRARY_DIRS="${OPENSCAD_MESA_PREFIX}/share/glvnd/egl_vendor.d" \
+        LIBGL_DRIVERS_PATH="${OPENSCAD_MESA_PREFIX}/lib/dri" \
+        LD_LIBRARY_PATH="${OPENSCAD_MESA_PREFIX}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
+        "${cmd[@]}"
+    else
+        "${cmd[@]}"
+    fi
+
+# Open a model in the OpenSCAD GUI
+gui file="main.scad":
+    openscad "{{ file }}"
+
+# Remove generated build artifacts
+clean:
+    rm -rf build

@@ -21,8 +21,10 @@
             pkgs.openscad-unstable
           ]
           ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-            pkgs.xvfb-run
+            pkgs.mesa
           ];
+
+          OPENSCAD_MESA_PREFIX = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "${pkgs.mesa}";
         };
       });
     };

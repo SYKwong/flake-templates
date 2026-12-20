@@ -17,15 +17,22 @@ build-3mf file="main.scad":
     stem="$(basename "{{ file }}" .scad)"
     openscad --backend=Manifold -o "build/${stem}.3mf" "{{ file }}"
 
-# Render an isometric PNG preview (uses xvfb-run automatically when headless on Linux)
+# Render an isometric PNG preview (uses headless Mesa software EGL when no display is available on Linux)
 preview file="main.scad":
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p build
     stem="$(basename "{{ file }}" .scad)"
     cmd=(openscad --backend=Manifold --render --autocenter --viewall --imgsize=1200,900 --colorscheme=Tomorrow --camera=0,0,0,55,0,35,0 -o "build/${stem}.png" "{{ file }}")
-    if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
-        xvfb-run -a "${cmd[@]}"
+    if [ -z "${DISPLAY:-}" ] && [ -n "${OPENSCAD_MESA_PREFIX:-}" ]; then
+        LIBGL_ALWAYS_SOFTWARE=1 \
+        GALLIUM_DRIVER=llvmpipe \
+        EGL_PLATFORM=surfaceless \
+        QT_QPA_PLATFORM=offscreen \
+        __EGL_VENDOR_LIBRARY_DIRS="${OPENSCAD_MESA_PREFIX}/share/glvnd/egl_vendor.d" \
+        LIBGL_DRIVERS_PATH="${OPENSCAD_MESA_PREFIX}/lib/dri" \
+        LD_LIBRARY_PATH="${OPENSCAD_MESA_PREFIX}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" \
+        "${cmd[@]}"
     else
         "${cmd[@]}"
     fi

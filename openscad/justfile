@@ -4,6 +4,7 @@ default:
 machine_profile := "Bambu Lab P2S 0.4 nozzle.json"
 process_profile := "0.20mm Standard @BBL P2S.json"
 filament_profile := "Generic PETG @BBL P2S.json"
+bed_type := "Textured PEI Plate"
 
 # Export binary STL using the Manifold backend
 build file="main.scad":
@@ -53,6 +54,7 @@ export-3mf file="build/main.stl" out="" profile="print-profile.json":
         mkdir -p build
         out_path="$(pwd)/build/$(basename "{{ file }}" .stl).sliced.3mf"
     fi
+    out_name="$(basename "$out_path")"
 
     mkdir -p "${tmp_dir}/BBL/process" "${tmp_dir}/BBL/filament"
     ln -s "${ORCA_BBL_PROFILES}.json" "${tmp_dir}/BBL.json"
@@ -65,20 +67,18 @@ export-3mf file="build/main.stl" out="" profile="print-profile.json":
     jq -s '.[0] * .[1]' "${ORCA_BBL_PROFILES}/process/{{ process_profile }}" "{{ profile }}" > "$proc"
 
     fila="${tmp_dir}/BBL/filament/{{ filament_profile }}"
-    rm -f "$fila"
-    jq '. + { "cool_plate_temp": ["70"], "cool_plate_temp_initial_layer": ["70"] }' \
-      "${ORCA_BBL_PROFILES}/filament/{{ filament_profile }}" > "$fila"
-
     machine="${tmp_dir}/BBL/machine/{{ machine_profile }}"
 
     orca-slicer \
       --load-settings "${machine};${proc}" \
       --load-filaments "${fila}" \
+      --curr-bed-type "{{ bed_type }}" \
       --arrange 1 \
       --outputdir "$tmp_dir" \
-      --export-3mf "$out_path" \
+      --export-3mf "$out_name" \
       "{{ file }}" >/dev/null
 
+    mv "${tmp_dir}/${out_name}" "$out_path"
     echo "Exported pre-configured 3MF: ${out_path}"
 
 # Headless OrcaSlicer G-code print time & filament estimate using print-profile.json (Linux)
@@ -99,15 +99,12 @@ estimate file="build/main.stl" profile="print-profile.json":
     jq -s '.[0] * .[1]' "${ORCA_BBL_PROFILES}/process/{{ process_profile }}" "{{ profile }}" > "$proc"
 
     fila="${tmp_dir}/BBL/filament/{{ filament_profile }}"
-    rm -f "$fila"
-    jq '. + { "cool_plate_temp": ["70"], "cool_plate_temp_initial_layer": ["70"] }' \
-      "${ORCA_BBL_PROFILES}/filament/{{ filament_profile }}" > "$fila"
-
     machine="${tmp_dir}/BBL/machine/{{ machine_profile }}"
 
     orca-slicer \
       --load-settings "${machine};${proc}" \
       --load-filaments "${fila}" \
+      --curr-bed-type "{{ bed_type }}" \
       --arrange 1 \
       --slice 0 \
       --export-statistics \

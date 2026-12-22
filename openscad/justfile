@@ -1,6 +1,10 @@
 default:
     @just --list
 
+machine_profile := "Bambu Lab P2S 0.4 nozzle.json"
+process_profile := "0.20mm Standard @BBL P2S.json"
+filament_profile := "Generic PETG @BBL P2S.json"
+
 # Export binary STL using the Manifold backend
 build file="main.scad":
     #!/usr/bin/env bash
@@ -36,6 +40,110 @@ preview file="main.scad":
     else
         "${cmd[@]}"
     fi
+
+# Export a pre-configured OrcaSlicer .3mf project with print-profile.json baked in (Linux)
+export-3mf file="build/main.stl" out="" profile="print-profile.json":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp_dir=$(mktemp -d)
+    trap 'rm -rf "$tmp_dir"' EXIT
+
+    out_path="{{ out }}"
+    if [ -z "$out_path" ]; then
+        mkdir -p build
+        out_path="$(pwd)/build/$(basename "{{ file }}" .stl).sliced.3mf"
+    fi
+
+    mkdir -p "${tmp_dir}/BBL/process" "${tmp_dir}/BBL/filament"
+    ln -s "${ORCA_BBL_PROFILES}.json" "${tmp_dir}/BBL.json"
+    ln -s "${ORCA_BBL_PROFILES}/machine" "${tmp_dir}/BBL/machine"
+    ln -s "${ORCA_BBL_PROFILES}"/filament/* "${tmp_dir}/BBL/filament/"
+    ln -s "${ORCA_BBL_PROFILES}"/process/* "${tmp_dir}/BBL/process/"
+
+    proc="${tmp_dir}/BBL/process/{{ process_profile }}"
+    rm -f "$proc"
+    jq -s '.[0] * .[1]' "${ORCA_BBL_PROFILES}/process/{{ process_profile }}" "{{ profile }}" > "$proc"
+
+    fila="${tmp_dir}/BBL/filament/{{ filament_profile }}"
+    rm -f "$fila"
+    jq '. + { "cool_plate_temp": ["70"], "cool_plate_temp_initial_layer": ["70"] }' \
+      "${ORCA_BBL_PROFILES}/filament/{{ filament_profile }}" > "$fila"
+
+    machine="${tmp_dir}/BBL/machine/{{ machine_profile }}"
+
+    orca-slicer \
+      --load-settings "${machine};${proc}" \
+      --load-filaments "${fila}" \
+      --arrange 1 \
+      --export-3mf "$out_path" \
+      "{{ file }}" >/dev/null
+
+    echo "Exported pre-configured 3MF: ${out_path}"
+
+# Headless OrcaSlicer G-code print time & filament estimate using print-profile.json (Linux)
+estimate file="build/main.stl" profile="print-profile.json":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp_dir=$(mktemp -d)
+    trap 'rm -rf "$tmp_dir"' EXIT
+
+    mkdir -p "${tmp_dir}/BBL/process" "${tmp_dir}/BBL/filament"
+    ln -s "${ORCA_BBL_PROFILES}.json" "${tmp_dir}/BBL.json"
+    ln -s "${ORCA_BBL_PROFILES}/machine" "${tmp_dir}/BBL/machine"
+    ln -s "${ORCA_BBL_PROFILES}"/filament/* "${tmp_dir}/BBL/filament/"
+    ln -s "${ORCA_BBL_PROFILES}"/process/* "${tmp_dir}/BBL/process/"
+
+    proc="${tmp_dir}/BBL/process/{{ process_profile }}"
+    rm -f "$proc"
+    jq -s '.[0] * .[1]' "${ORCA_BBL_PROFILES}/process/{{ process_profile }}" "{{ profile }}" > "$proc"
+
+    fila="${tmp_dir}/BBL/filament/{{ filament_profile }}"
+    rm -f "$fila"
+    jq '. + { "cool_plate_temp": ["70"], "cool_plate_temp_initial_layer": ["70"] }' \
+      "${ORCA_BBL_PROFILES}/filament/{{ filament_profile }}" > "$fila"
+
+    machine="${tmp_dir}/BBL/machine/{{ machine_profile }}"
+
+    orca-slicer \
+      --load-settings "${machine};${proc}" \
+      --load-filaments "${fila}" \
+      --arrange 1 \
+      --slice 0 \
+      --export-statistics \
+      --outputdir "$tmp_dir" \
+      "{{ file }}" >/dev/null
+
+    stats="${tmp_dir}/plate_1.statistics.json"
+    echo "=== OrcaSlicer G-code Estimate: {{ file }} ==="
+    echo "Profile: {{ machine_profile }} | {{ process_profile }} | {{ filament_profile }} + {{ profile }}"
+    jq -r '
+      .summary as $s |
+      ($s.time | floor) as $t |
+      ($t / 3600 | floor) as $h |
+      (($t % 3600) / 60 | floor) as $m |
+      ($t % 60) as $sec |
+      "  Total time:   \($h)h \($m)m \($sec)s (incl. \(($s.prepare_time / 60 * 10 | round) / 10)m prep)",
+      "  Filament:     \(($s.weight * 10 | round) / 10) g (\(($s.volume / 1000 * 10 | round) / 10) cm3, ~\($s.filament_cost) USD)",
+      "  Layers:       \($s.layer_count)",
+      "  Top features:",
+      (
+        $s.features
+        | to_entries
+        | sort_by(-.value.time)
+        | .[:4]
+        | .[]
+        | "    - \(.key): \((.value.time / 60 * 10 | round) / 10)m (\((.value.weight * 10 | round) / 10) g)"
+      )
+    ' "$stats"
+
+# Open an STL in OrcaSlicer GUI with print-profile.json pre-applied (Linux)
+orca file="build/main.stl" profile="print-profile.json":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp_3mf="$(mktemp --suffix=.3mf)"
+    trap 'rm -f "$tmp_3mf"' EXIT
+    just export-3mf "{{ file }}" "$tmp_3mf" "{{ profile }}" >/dev/null
+    orca-slicer "$tmp_3mf"
 
 # Open a model in the OpenSCAD GUI
 gui file="main.scad":

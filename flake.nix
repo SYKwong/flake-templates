@@ -62,7 +62,7 @@
         };
         openscad = {
           path = ./openscad;
-          description = "OpenSCAD (Manifold) parametric 3D CAD template with openscad-unstable, just, and headless preview rendering";
+          description = "OpenSCAD (Manifold) parametric 3D CAD template with openscad-unstable, orca-slicer, print-profile.json, just, and headless preview rendering";
         };
       };
     };

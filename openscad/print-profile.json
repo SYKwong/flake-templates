@@ -1,0 +1,12 @@
+{
+  "wall_loops": "4",
+  "top_shell_layers": "5",
+  "bottom_shell_layers": "5",
+  "wall_generator": "arachne",
+  "sparse_infill_density": "25%",
+  "sparse_infill_pattern": "gyroid",
+  "enable_support": "0",
+  "skirt_loops": "0",
+  "brim_type": "no_brim",
+  "seam_position": "aligned"
+}

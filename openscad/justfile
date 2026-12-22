@@ -75,6 +75,7 @@ export-3mf file="build/main.stl" out="" profile="print-profile.json":
       --load-settings "${machine};${proc}" \
       --load-filaments "${fila}" \
       --arrange 1 \
+      --outputdir "$tmp_dir" \
       --export-3mf "$out_path" \
       "{{ file }}" >/dev/null
 

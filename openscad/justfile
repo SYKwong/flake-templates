@@ -43,7 +43,7 @@ preview file="main.scad":
     fi
 
 # Export a pre-configured OrcaSlicer .3mf project with print-profile.json baked in (Linux)
-export-3mf file="build/main.stl" out="" profile="print-profile.json":
+export-3mf file="build/main.stl" out="" profile="print-profile.json" rotate="0":
     #!/usr/bin/env bash
     set -euo pipefail
     tmp_dir=$(mktemp -d)
@@ -73,10 +73,32 @@ export-3mf file="build/main.stl" out="" profile="print-profile.json":
       --load-settings "${machine};${proc}" \
       --load-filaments "${fila}" \
       --curr-bed-type "{{ bed_type }}" \
+      --rotate "{{ rotate }}" \
+      --ensure-on-bed \
       --arrange 1 \
       --outputdir "$tmp_dir" \
       --export-3mf "$out_name" \
       "{{ file }}" >/dev/null
+
+    python3 -c '
+    import json, os, sys, zipfile
+    src, prof = sys.argv[1], sys.argv[2]
+    with open(prof) as f:
+        override_keys = set(json.load(f).keys())
+    tmp = src + ".patched"
+    with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "Metadata/project_settings.config":
+                cfg = json.loads(data)
+                diffs = cfg.get("different_settings_to_system") or ["", "", ""]
+                existing = {k for k in diffs[0].split(";") if k}
+                diffs[0] = ";".join(sorted(existing | override_keys))
+                cfg["different_settings_to_system"] = diffs
+                data = json.dumps(cfg, indent=4).encode("utf-8")
+            zout.writestr(item, data)
+    os.replace(tmp, src)
+    ' "${tmp_dir}/${out_name}" "{{ profile }}"
 
     mv "${tmp_dir}/${out_name}" "$out_path"
     echo "Exported pre-configured 3MF: ${out_path}"

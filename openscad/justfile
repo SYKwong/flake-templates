@@ -104,7 +104,7 @@ export-3mf file="build/main.stl" out="" profile="print-profile.json" rotate="0":
     echo "Exported pre-configured 3MF: ${out_path}"
 
 # Headless OrcaSlicer G-code print time & filament estimate using print-profile.json (Linux)
-estimate file="build/main.stl" profile="print-profile.json":
+estimate file="build/main.stl" profile="print-profile.json" rotate="0":
     #!/usr/bin/env bash
     set -euo pipefail
     tmp_dir=$(mktemp -d)
@@ -127,6 +127,8 @@ estimate file="build/main.stl" profile="print-profile.json":
       --load-settings "${machine};${proc}" \
       --load-filaments "${fila}" \
       --curr-bed-type "{{ bed_type }}" \
+      --rotate "{{ rotate }}" \
+      --ensure-on-bed \
       --arrange 1 \
       --slice 0 \
       --export-statistics \

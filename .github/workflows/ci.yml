@@ -10,33 +10,106 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: changes
+        shell: bash
+        run: |
+          run_all=false
+          run_root=false
+          run_fmt=false
+          run_clang=false
+          run_gcc=false
+          run_openscad=false
+
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            run_all=true
+          else
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+            changed_files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            echo "Changed files:"
+            printf '%s\n' "$changed_files"
+
+            while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              case "$file" in
+                flake.nix|flake.lock|.github/workflows/ci.yml)
+                  run_all=true
+                  ;;
+                c/clang/*)
+                  run_clang=true
+                  ;;
+                c/gcc/*)
+                  run_gcc=true
+                  ;;
+                openscad/*)
+                  run_openscad=true
+                  ;;
+              esac
+
+              case "$file" in
+                *.nix|*.md|justfile|*/justfile|*/*/justfile|*.just)
+                  run_fmt=true
+                  ;;
+              esac
+            done <<< "$changed_files"
+          fi
+
+          if [ "$run_all" = true ]; then
+            run_root=true
+            run_fmt=true
+            run_clang=true
+            run_gcc=true
+            run_openscad=true
+          fi
+
+          needs_nix=false
+          if [ "$run_root" = true ] || [ "$run_fmt" = true ] || [ "$run_clang" = true ] || [ "$run_gcc" = true ] || [ "$run_openscad" = true ]; then
+            needs_nix=true
+          fi
+
+          {
+            echo "needs_nix=${needs_nix}"
+            echo "run_root=${run_root}"
+            echo "run_fmt=${run_fmt}"
+            echo "run_clang=${run_clang}"
+            echo "run_gcc=${run_gcc}"
+            echo "run_openscad=${run_openscad}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Plan: needs_nix=${needs_nix} run_root=${run_root} run_fmt=${run_fmt} run_clang=${run_clang} run_gcc=${run_gcc} run_openscad=${run_openscad}"
 
       - uses: DeterminateSystems/nix-installer-action@main
+        if: steps.changes.outputs.needs_nix == 'true'
 
       - uses: DeterminateSystems/magic-nix-cache-action@main
+        if: steps.changes.outputs.needs_nix == 'true'
 
       - name: Check root flake
+        if: steps.changes.outputs.run_root == 'true'
         run: nix flake show --all-systems
 
       - name: Check formatting
+        if: steps.changes.outputs.run_fmt == 'true'
         run: nix flake check
 
-      - name: Check template flakes
-        run: |
-          for f in */flake.nix */*/flake.nix; do
-            [ -f "$f" ] || continue
-            dir="$(dirname "$f")"
-            echo "Checking ${dir}..."
-            nix flake show --all-systems "./${dir}"
-          done
-
       - name: Test C (Clang) template
-        run: nix develop ./c/clang --command just -f c/clang/justfile -d c/clang run
+        if: steps.changes.outputs.run_clang == 'true'
+        run: |
+          nix flake show --all-systems ./c/clang
+          nix develop ./c/clang --command just -f c/clang/justfile -d c/clang run
 
       - name: Test C (GCC) template
-        run: nix develop ./c/gcc --command just -f c/gcc/justfile -d c/gcc run
+        if: steps.changes.outputs.run_gcc == 'true'
+        run: |
+          nix flake show --all-systems ./c/gcc
+          nix develop ./c/gcc --command just -f c/gcc/justfile -d c/gcc run
 
       - name: Test OpenSCAD template
+        if: steps.changes.outputs.run_openscad == 'true'
         run: |
+          nix flake show --all-systems ./openscad
           nix develop ./openscad --command just -f openscad/justfile -d openscad build
           nix develop ./openscad --command just -f openscad/justfile -d openscad preview

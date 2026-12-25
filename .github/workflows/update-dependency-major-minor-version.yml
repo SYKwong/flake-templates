@@ -100,7 +100,7 @@ jobs:
           nix develop ./c/gcc --command just -f c/gcc/justfile -d c/gcc clean
 
       - name: Create pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.AUTO_PAT || github.token }}
           branch: chore/update-dependency-major-minor-version

@@ -8,6 +8,9 @@
   "schedule": [
     "at any time"
   ],
+  "reviewers": [
+    "SYKwong"
+  ],
   "enabledManagers": [
     "github-actions"
   ],
